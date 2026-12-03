@@ -1,0 +1,6 @@
+blade = extrude2d([(-0.04,0), (0.04,0), (0.04,0.9), (0,1.0), (-0.04,0.9)], -0.008, 0.008)
+  | rot(90, 0, 0)
+  | mat("steel", color=(0.8,0.82,0.85), metallic=1, roughness=0.2)
+guard = box(0.3, 0.04, 0.04, at=(0,0,-0.02)) | bevel(all, 0.01) | mat("gold", color=(0.9,0.7,0.2), metallic=1, roughness=0.3)
+grip = cyl(0.02, 0.2, at=(0,0,-0.14)) | mat("leather", color=(0.3,0.15,0.08), roughness=0.9)
+pommel = sphere(0.035, at=(0,0,-0.26)) | mat("gold", color=(0.9,0.7,0.2), metallic=1, roughness=0.3)
