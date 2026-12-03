@@ -1,0 +1,65 @@
+# Torsion catapult (mangonel). Z-up, metres. Throws toward +X. Arm pivot at (0,0,0.62).
+def wheel(px=0, py=0) = cyl(0.38, 0.09, axis=y) | cut(cyl(0.31, 0.2, axis=y)) | add(box(0.05, 0.07, 0.64) | radial(4, r=0, axis=y)) | add(cyl(0.09, 0.15, axis=y)) | move(px, py, 0.38) | mat("oak", color=(0.42, 0.27, 0.14), roughness=0.85)
+def tire(px=0, py=0) = torus(0.38, 0.022) | rot(90, 0, 0) | move(px, py, 0.38) | mat("iron", color=(0.22, 0.22, 0.24), metallic=0.85, roughness=0.45)
+
+# --- chassis ---
+rail_l = box(3.75, 0.16, 0.18, at=(-0.2, 0.55, 0.52)) | bevel(all, 0.015) | mat("oak", color=(0.48, 0.31, 0.16), roughness=0.85)
+rail_r = box(3.75, 0.16, 0.18, at=(-0.2, -0.55, 0.52)) | bevel(all, 0.015) | mat("oak", color=(0.48, 0.31, 0.16), roughness=0.85)
+cross_rear = box(0.16, 1.4, 0.16, at=(-1.85, 0, 0.52)) | bevel(all, 0.015) | mat("oak", color=(0.45, 0.29, 0.15), roughness=0.85)
+cross_mid = box(0.16, 1.4, 0.16, at=(0.45, 0, 0.52)) | bevel(all, 0.015) | mat("oak", color=(0.45, 0.29, 0.15), roughness=0.85)
+cross_front = box(0.16, 1.4, 0.16, at=(1.5, 0, 0.52)) | bevel(all, 0.015) | mat("oak", color=(0.45, 0.29, 0.15), roughness=0.85)
+axle_front = cyl(0.05, 1.62, axis=y, at=(1.1, 0, 0.38)) | mat("iron", color=(0.22, 0.22, 0.24), metallic=0.85, roughness=0.45)
+axle_rear = cyl(0.05, 1.62, axis=y, at=(-1.5, 0, 0.38)) | mat("iron", color=(0.22, 0.22, 0.24), metallic=0.85, roughness=0.45)
+bearing_blocks = box(0.24, 0.15, 0.14, at=[(1.1, 0.55, 0.4), (1.1, -0.55, 0.4), (-1.5, 0.55, 0.4), (-1.5, -0.55, 0.4)]) | mat("oak", color=(0.38, 0.24, 0.12), roughness=0.9)
+wheel_fl = wheel(1.1, 0.74)
+wheel_fr = wheel(1.1, -0.74)
+wheel_rl = wheel(-1.5, 0.74)
+wheel_rr = wheel(-1.5, -0.74)
+tire_fl = tire(1.1, 0.74)
+tire_fr = tire(1.1, -0.74)
+tire_rl = tire(-1.5, 0.74)
+tire_rr = tire(-1.5, -0.74)
+linch_pins = cyl(0.02, 0.12, at=[(1.1, 0.83, 0.38), (1.1, -0.83, 0.38), (-1.5, 0.83, 0.38), (-1.5, -0.83, 0.38)]) | mat("iron", color=(0.22, 0.22, 0.24), metallic=0.85, roughness=0.45)
+
+# --- frame ---
+post_l = box(0.16, 0.16, 1.45, at=(0.45, 0.55, 1.33)) | bevel(vertical, 0.015) | mat("oak", color=(0.5, 0.33, 0.17), roughness=0.85)
+post_r = box(0.16, 0.16, 1.45, at=(0.45, -0.55, 1.33)) | bevel(vertical, 0.015) | mat("oak", color=(0.5, 0.33, 0.17), roughness=0.85)
+brace_front_l = box(0.12, 0.12, 1.61) | rot(0, -36, 0) | move(0.925, 0.55, 1.25) | mat("oak", color=(0.46, 0.3, 0.15), roughness=0.85)
+brace_front_r = box(0.12, 0.12, 1.61) | rot(0, -36, 0) | move(0.925, -0.55, 1.25) | mat("oak", color=(0.46, 0.3, 0.15), roughness=0.85)
+brace_rear_l = box(0.12, 0.12, 1.45) | rot(0, 46, 0) | move(-0.075, 0.55, 1.1) | mat("oak", color=(0.46, 0.3, 0.15), roughness=0.85)
+brace_rear_r = box(0.12, 0.12, 1.45) | rot(0, 46, 0) | move(-0.075, -0.55, 1.1) | mat("oak", color=(0.46, 0.3, 0.15), roughness=0.85)
+stop_bar = box(0.18, 1.4, 0.18, at=(0.45, 0, 1.97)) | bevel(all, 0.02) | mat("oak", color=(0.44, 0.28, 0.14), roughness=0.85)
+stop_pad = cyl(0.1, 0.8, axis=y, segs=24, at=(0.33, 0, 1.92)) | mat("leather", color=(0.33, 0.18, 0.09), roughness=0.95)
+pad_straps = cyl(0.106, 0.04, axis=y, segs=24, at=[(0.33, 0.25, 1.92), (0.33, 0, 1.92), (0.33, -0.25, 1.92)]) | mat("iron", color=(0.22, 0.22, 0.24), metallic=0.85, roughness=0.45)
+corner_plates = box(0.32, 0.02, 0.28, at=[(0.45, 0.64, 0.68), (0.45, -0.64, 0.68), (0.45, 0.64, 1.9), (0.45, -0.64, 1.9)]) | mat("iron", color=(0.22, 0.22, 0.24), metallic=0.85, roughness=0.45)
+bolts = cyl(0.028, 0.03, axis=y, segs=12, at=[(-1.85, 0.64, 0.52), (-1.85, -0.64, 0.52), (0.45, 0.66, 0.52), (0.45, -0.66, 0.52), (1.5, 0.64, 0.52), (1.5, -0.64, 0.52), (0.37, 0.66, 0.6), (0.53, 0.66, 0.76), (0.37, -0.66, 0.6), (0.53, -0.66, 0.76), (0.37, 0.66, 1.82), (0.53, 0.66, 1.98), (0.37, -0.66, 1.82), (0.53, -0.66, 1.98)]) | mat("iron", color=(0.22, 0.22, 0.24), metallic=0.85, roughness=0.45)
+
+# --- torsion engine ---
+skein = cyl(0.13, 0.9, axis=y, segs=32, at=(0, 0, 0.62)) | deform("twist", axis=y, angle=40, subdivs=2) | mat("sinew_rope", color=(0.72, 0.62, 0.42), roughness=1.0)
+skein_frames = box(0.34, 0.06, 0.42, at=[(0, 0.47, 0.66), (0, -0.47, 0.66)]) | bevel(all, 0.015) | mat("oak", color=(0.4, 0.25, 0.12), roughness=0.85)
+torsion_pin = cyl(0.04, 1.5, axis=y, at=(0, 0, 0.62)) | mat("iron", color=(0.22, 0.22, 0.24), metallic=0.85, roughness=0.45)
+ratchet_l = gear(16, m=0.032, h=0.05, bore=0.05) | rot(90, 0, 0) | move(0, 0.69, 0.62) | mat("iron", color=(0.25, 0.25, 0.27), metallic=0.85, roughness=0.4)
+ratchet_r = gear(16, m=0.032, h=0.05, bore=0.05) | rot(90, 0, 0) | move(0, -0.69, 0.62) | mat("iron", color=(0.25, 0.25, 0.27), metallic=0.85, roughness=0.4)
+pawls = box(0.26, 0.04, 0.05) | rot(0, 30, 0) | move(-0.3, 0.69, 0.95) | add(box(0.26, 0.04, 0.05) | rot(0, 30, 0) | move(-0.3, -0.69, 0.95)) | mat("iron", color=(0.25, 0.25, 0.27), metallic=0.85, roughness=0.4)
+pawl_posts = box(0.08, 0.08, 0.42, at=[(-0.42, 0.66, 0.82), (-0.42, -0.66, 0.82)]) | mat("oak", color=(0.4, 0.25, 0.12), roughness=0.85)
+
+# --- throwing arm (animated around the torsion pin) ---
+arm_beam = box(2.0, 0.14, 0.16, at=(-0.85, 0, 0.62)) | bevel(all, 0.02) | deform("taper", axis=x, factor=0.25) | mat("ash", color=(0.6, 0.44, 0.26), roughness=0.75)
+arm_bands = box(0.06, 0.17, 0.19, at=[(-0.45, 0, 0.62), (-0.95, 0, 0.62), (-1.4, 0, 0.62)]) | mat("iron", color=(0.22, 0.22, 0.24), metallic=0.85, roughness=0.45)
+arm_cup = revolve([(0, 0), (0.2, 0.01), (0.27, 0.1), (0.29, 0.2), (0.25, 0.2), (0.22, 0.12), (0.16, 0.06), (0, 0.05)], segs=32) | move(-1.7, 0, 0.69) | mat("ash", color=(0.55, 0.4, 0.23), roughness=0.8)
+cup_rim = torus(0.27, 0.018, at=(-1.7, 0, 0.89)) | mat("iron", color=(0.22, 0.22, 0.24), metallic=0.85, roughness=0.45)
+arm_hook = torus(0.04, 0.012) | rot(90, 0, 0) | move(-1.45, 0, 0.5) | mat("iron", color=(0.22, 0.22, 0.24), metallic=0.85, roughness=0.45)
+
+# --- winch & release ---
+winch_supports = box(0.14, 0.08, 0.4, at=[(-1.95, 0.48, 0.78), (-1.95, -0.48, 0.78)]) | mat("oak", color=(0.4, 0.25, 0.12), roughness=0.85)
+winch_drum = cyl(0.09, 0.88, axis=y, at=(-1.95, 0, 0.85)) | mat("oak", color=(0.5, 0.34, 0.18), roughness=0.85)
+winch_rope_wrap = cyl(0.1, 0.4, axis=y, at=(-1.95, 0, 0.85)) | mat("hemp", color=(0.72, 0.62, 0.42), roughness=1.0)
+winch_handles = box(0.04, 0.04, 0.7) | radial(2, r=0, axis=y) | move(-1.95, 0.62, 0.85) | add(box(0.04, 0.04, 0.7) | radial(2, r=0, axis=y) | move(-1.95, -0.62, 0.85)) | mat("oak", color=(0.36, 0.22, 0.1), roughness=0.85)
+winch_rope = tube([(-1.95, 0, 0.75), (-1.75, 0, 0.55), (-1.47, 0, 0.5)], r=0.018) | mat("hemp", color=(0.72, 0.62, 0.42), roughness=1.0)
+trigger_lever = box(0.5, 0.05, 0.05) | rot(0, -25, 0) | move(-1.55, 0.35, 0.78) | mat("iron", color=(0.25, 0.25, 0.27), metallic=0.85, roughness=0.4)
+
+# --- ammunition & masonry (cloned in the scene) ---
+rock = sphere(0.22) | scale(1.08, 0.92, 0.86) | deform("twist", axis=z, angle=35) | mat("granite", color=(0.45, 0.44, 0.42), roughness=0.95)
+stone_block = box(0.34, 0.5, 0.25) | bevel(all, 0.02) | mat("limestone", color=(0.74, 0.69, 0.6), roughness=0.95)
+pine_trunk = cyl(0.12, 1.0, segs=8, at=(0, 0, 0.5)) | mat("bark", color=(0.3, 0.2, 0.12), roughness=1.0)
+pine_leaves = cone(0.85, 0.0, 1.5, segs=9, at=(0, 0, 1.4)) | add(cone(0.65, 0.0, 1.2, segs=9, at=(0, 0, 2.0))) | add(cone(0.45, 0.0, 0.9, segs=9, at=(0, 0, 2.6))) | mat("pine", color=(0.16, 0.33, 0.2), roughness=0.9)

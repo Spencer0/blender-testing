@@ -1,0 +1,102 @@
+OK [48.01ms] parts=50
+- arm_bands: V=24 F=18 WT=ok NM=0 B=0 g=0 vol=0.006 bbox=[-1.43,-0.09,0.53]..[-0.42,0.09,0.71] size=[1.01,0.17,0.19]
+  tags: back(3) bottom(3) front(3) left(3) right(3) top(3)
+- arm_beam: V=1410 F=2816 WT=ok NM=0 B=0 g=0 vol=0.055 bbox=[-1.85,-0.09,0.52]..[0.15,0.09,0.72] size=[2.00,0.17,0.20]
+  tags: back(128) bevel(1536) bevel_corner(512) bottom(128) front(128) left(128) right(128) top(128)
+- arm_cup: V=194 F=224 WT=ok NM=0 B=0 g=0 vol=0.020 bbox=[-1.99,-0.29,0.69]..[-1.41,0.29,0.89] size=[0.58,0.58,0.20]
+  tags: cap(64) profile(160)
+- arm_hook: V=512 F=512 WT=ok NM=0 B=0 g=1 vol=0.000 bbox=[-1.50,-0.01,0.45]..[-1.40,0.01,0.55] size=[0.10,0.02,0.10]
+  tags: surface(512)
+- axle_front: V=64 F=34 WT=ok NM=0 B=0 g=0 vol=0.013 bbox=[1.05,-0.81,0.33]..[1.15,0.81,0.43] size=[0.10,1.62,0.10]
+  tags: bottom(1) side(32) top(1)
+- axle_rear: V=64 F=34 WT=ok NM=0 B=0 g=0 vol=0.013 bbox=[-1.55,-0.81,0.33]..[-1.45,0.81,0.43] size=[0.10,1.62,0.10]
+  tags: bottom(1) side(32) top(1)
+- bearing_blocks: V=32 F=24 WT=ok NM=0 B=0 g=0 vol=0.020 bbox=[-1.62,-0.62,0.33]..[1.22,0.62,0.47] size=[2.84,1.25,0.14]
+  tags: back(4) bottom(4) front(4) left(4) right(4) top(4)
+- bolts: V=336 F=196 WT=ok NM=0 B=0 g=0 vol=0.001 bbox=[-1.88,-0.68,0.49]..[1.53,0.68,2.01] size=[3.41,1.35,1.52]
+  tags: bottom(14) side(168) top(14)
+- brace_front_l: V=8 F=6 WT=ok NM=0 B=0 g=0 vol=0.023 bbox=[0.40,0.49,0.56]..[1.45,0.61,1.94] size=[1.04,0.12,1.37]
+  tags: back(1) bottom(1) front(1) left(1) right(1) top(1)
+- brace_front_r: V=8 F=6 WT=ok NM=0 B=0 g=0 vol=0.023 bbox=[0.40,-0.61,0.56]..[1.45,-0.49,1.94] size=[1.04,0.12,1.37]
+  tags: back(1) bottom(1) front(1) left(1) right(1) top(1)
+- brace_rear_l: V=8 F=6 WT=ok NM=0 B=0 g=0 vol=0.021 bbox=[-0.64,0.49,0.55]..[0.49,0.61,1.65] size=[1.13,0.12,1.09]
+  tags: back(1) bottom(1) front(1) left(1) right(1) top(1)
+- brace_rear_r: V=8 F=6 WT=ok NM=0 B=0 g=0 vol=0.021 bbox=[-0.64,-0.61,0.55]..[0.49,-0.49,1.65] size=[1.13,0.12,1.09]
+  tags: back(1) bottom(1) front(1) left(1) right(1) top(1)
+- corner_plates: V=32 F=24 WT=ok NM=0 B=0 g=0 vol=0.007 bbox=[0.29,-0.65,0.54]..[0.61,0.65,2.04] size=[0.32,1.30,1.50]
+  tags: back(4) bottom(4) front(4) left(4) right(4) top(4)
+- cross_front: V=24 F=26 WT=ok NM=0 B=0 g=0 vol=0.035 bbox=[1.42,-0.70,0.44]..[1.58,0.70,0.60] size=[0.16,1.40,0.16]
+  tags: back(1) bevel(12) bevel_corner(8) bottom(1) front(1) left(1) right(1) top(1)
+- cross_mid: V=24 F=26 WT=ok NM=0 B=0 g=0 vol=0.035 bbox=[0.37,-0.70,0.44]..[0.53,0.70,0.60] size=[0.16,1.40,0.16]
+  tags: back(1) bevel(12) bevel_corner(8) bottom(1) front(1) left(1) right(1) top(1)
+- cross_rear: V=24 F=26 WT=ok NM=0 B=0 g=0 vol=0.035 bbox=[-1.93,-0.70,0.44]..[-1.77,0.70,0.60] size=[0.16,1.40,0.16]
+  tags: back(1) bevel(12) bevel_corner(8) bottom(1) front(1) left(1) right(1) top(1)
+- cup_rim: V=512 F=512 WT=ok NM=0 B=0 g=1 vol=0.002 bbox=[-1.99,-0.29,0.87]..[-1.41,0.29,0.91] size=[0.58,0.58,0.04]
+  tags: surface(512)
+- linch_pins: V=256 F=136 WT=ok NM=0 B=0 g=0 vol=0.001 bbox=[-1.52,-0.85,0.32]..[1.12,0.85,0.44] size=[2.64,1.70,0.12]
+  tags: bottom(4) side(128) top(4)
+- pad_straps: V=144 F=78 WT=ok NM=0 B=0 g=0 vol=0.004 bbox=[0.22,-0.27,1.81]..[0.44,0.27,2.03] size=[0.21,0.54,0.21]
+  tags: bottom(3) side(72) top(3)
+- pawl_posts: V=16 F=12 WT=ok NM=0 B=0 g=0 vol=0.005 bbox=[-0.46,-0.70,0.61]..[-0.38,0.70,1.03] size=[0.08,1.40,0.42]
+  tags: back(2) bottom(2) front(2) left(2) right(2) top(2)
+- pawls: V=16 F=12 WT=ok NM=0 B=0 g=0 vol=0.001 bbox=[-0.43,-0.71,0.86]..[-0.17,0.71,1.04] size=[0.25,1.42,0.17]
+  tags: back(2) bottom(2) front(2) left(2) right(2) top(2)
+- pine_leaves: V=46 F=88 WT=ok NM=0 B=0 g=0 vol=1.553 bbox=[-0.80,-0.84,0.65]..[0.85,0.84,3.05] size=[1.65,1.67,2.40]
+  tags: bottom(43) side(45)
+- pine_trunk: V=16 F=10 WT=ok NM=0 B=0 g=0 vol=0.041 bbox=[-0.12,-0.12,0.00]..[0.12,0.12,1.00] size=[0.24,0.24,1.00]
+  tags: bottom(1) side(8) top(1)
+- post_l: V=16 F=10 WT=ok NM=0 B=0 g=0 vol=0.036 bbox=[0.37,0.47,0.61]..[0.53,0.63,2.06] size=[0.16,0.16,1.45]
+  tags: bevel(10) bottom(1) side(8) top(1)
+- post_r: V=16 F=10 WT=ok NM=0 B=0 g=0 vol=0.036 bbox=[0.37,-0.63,0.61]..[0.53,-0.47,2.06] size=[0.16,0.16,1.45]
+  tags: bevel(10) bottom(1) side(8) top(1)
+- rail_l: V=24 F=26 WT=ok NM=0 B=0 g=0 vol=0.106 bbox=[-2.08,0.47,0.43]..[1.68,0.63,0.61] size=[3.75,0.16,0.18]
+  tags: back(1) bevel(12) bevel_corner(8) bottom(1) front(1) left(1) right(1) top(1)
+- rail_r: V=24 F=26 WT=ok NM=0 B=0 g=0 vol=0.106 bbox=[-2.08,-0.63,0.43]..[1.68,-0.47,0.61] size=[3.75,0.16,0.18]
+  tags: back(1) bevel(12) bevel_corner(8) bottom(1) front(1) left(1) right(1) top(1)
+- ratchet_l: V=448 F=672 WT=ok NM=0 B=0 g=1 vol=0.009 bbox=[-0.29,0.66,0.33]..[0.29,0.71,0.91] size=[0.58,0.05,0.58]
+  tags: bottom(224) hole(32) side(192) top(224)
+- ratchet_r: V=448 F=672 WT=ok NM=0 B=0 g=1 vol=0.009 bbox=[-0.29,-0.71,0.33]..[0.29,-0.66,0.91] size=[0.58,0.05,0.58]
+  tags: bottom(224) hole(32) side(192) top(224)
+- rock: V=1922 F=3840 WT=ok NM=0 B=0 g=0 vol=0.037 bbox=[-0.24,-0.20,-0.19]..[0.24,0.20,0.19] size=[0.48,0.40,0.38]
+  tags: surface(3840)
+- skein: V=250 F=496 WT=ok NM=0 B=0 g=0 vol=0.046 bbox=[-0.13,-0.45,0.49]..[0.13,0.45,0.75] size=[0.26,0.90,0.26]
+  tags: bottom(120) side(256) top(120)
+- skein_frames: V=48 F=52 WT=ok NM=0 B=0 g=0 vol=0.016 bbox=[-0.17,-0.50,0.45]..[0.17,0.50,0.87] size=[0.34,1.00,0.42]
+  tags: back(2) bevel(24) bevel_corner(16) bottom(2) front(2) left(2) right(2) top(2)
+- stone_block: V=24 F=26 WT=ok NM=0 B=0 g=0 vol=0.042 bbox=[-0.17,-0.25,-0.12]..[0.17,0.25,0.12] size=[0.34,0.50,0.25]
+  tags: back(1) bevel(12) bevel_corner(8) bottom(1) front(1) left(1) right(1) top(1)
+- stop_bar: V=24 F=26 WT=ok NM=0 B=0 g=0 vol=0.044 bbox=[0.36,-0.70,1.88]..[0.54,0.70,2.06] size=[0.18,1.40,0.18]
+  tags: back(1) bevel(12) bevel_corner(8) bottom(1) front(1) left(1) right(1) top(1)
+- stop_pad: V=48 F=26 WT=ok NM=0 B=0 g=0 vol=0.025 bbox=[0.23,-0.40,1.82]..[0.43,0.40,2.02] size=[0.20,0.80,0.20]
+  tags: bottom(1) side(24) top(1)
+- tire_fl: V=512 F=512 WT=ok NM=0 B=0 g=1 vol=0.004 bbox=[0.70,0.72,-0.02]..[1.50,0.76,0.78] size=[0.80,0.04,0.80]
+  tags: surface(512)
+- tire_fr: V=512 F=512 WT=ok NM=0 B=0 g=1 vol=0.004 bbox=[0.70,-0.76,-0.02]..[1.50,-0.72,0.78] size=[0.80,0.04,0.80]
+  tags: surface(512)
+- tire_rl: V=512 F=512 WT=ok NM=0 B=0 g=1 vol=0.004 bbox=[-1.90,0.72,-0.02]..[-1.10,0.76,0.78] size=[0.80,0.04,0.80]
+  tags: surface(512)
+- tire_rr: V=512 F=512 WT=ok NM=0 B=0 g=1 vol=0.004 bbox=[-1.90,-0.76,-0.02]..[-1.10,-0.72,0.78] size=[0.80,0.04,0.80]
+  tags: surface(512)
+- torsion_pin: V=64 F=34 WT=ok NM=0 B=0 g=0 vol=0.007 bbox=[-0.04,-0.75,0.58]..[0.04,0.75,0.66] size=[0.08,1.50,0.08]
+  tags: bottom(1) side(32) top(1)
+- trigger_lever: V=8 F=6 WT=ok NM=0 B=0 g=0 vol=0.001 bbox=[-1.79,0.32,0.65]..[-1.31,0.38,0.91] size=[0.47,0.05,0.26]
+  tags: back(1) bottom(1) front(1) left(1) right(1) top(1)
+- wheel_fl: V=256 F=524 WT=ok NM=0 B=0 g=4 vol=0.020 bbox=[0.72,0.67,0.00]..[1.48,0.81,0.76] size=[0.76,0.15,0.76]
+  tags: back(24) bottom(94) front(24) left(8) right(8) side(272) top(94)
+- wheel_fr: V=256 F=524 WT=ok NM=0 B=0 g=4 vol=0.020 bbox=[0.72,-0.81,0.00]..[1.48,-0.67,0.76] size=[0.76,0.15,0.76]
+  tags: back(24) bottom(94) front(24) left(8) right(8) side(272) top(94)
+- wheel_rl: V=256 F=524 WT=ok NM=0 B=0 g=4 vol=0.020 bbox=[-1.88,0.67,0.00]..[-1.12,0.81,0.76] size=[0.76,0.15,0.76]
+  tags: back(24) bottom(94) front(24) left(8) right(8) side(272) top(94)
+- wheel_rr: V=256 F=524 WT=ok NM=0 B=0 g=4 vol=0.020 bbox=[-1.88,-0.81,0.00]..[-1.12,-0.67,0.76] size=[0.76,0.15,0.76]
+  tags: back(24) bottom(94) front(24) left(8) right(8) side(272) top(94)
+- winch_drum: V=64 F=34 WT=ok NM=0 B=0 g=0 vol=0.022 bbox=[-2.04,-0.44,0.76]..[-1.86,0.44,0.94] size=[0.18,0.88,0.18]
+  tags: bottom(1) side(32) top(1)
+- winch_handles: V=20 F=32 WT=ok NM=0 B=0 g=0 vol=0.002 bbox=[-1.97,-0.64,0.50]..[-1.93,0.64,1.20] size=[0.04,1.28,0.70]
+  tags: back(4) bottom(8) front(4) left(4) right(4) top(8)
+- winch_rope: V=36 F=26 WT=ok NM=0 B=0 g=0 vol=0.001 bbox=[-1.96,-0.02,0.48]..[-1.47,0.02,0.76] size=[0.50,0.04,0.28]
+  tags: cap_end(1) cap_start(1) tube(24)
+- winch_rope_wrap: V=64 F=34 WT=ok NM=0 B=0 g=0 vol=0.012 bbox=[-2.05,-0.20,0.75]..[-1.85,0.20,0.95] size=[0.20,0.40,0.20]
+  tags: bottom(1) side(32) top(1)
+- winch_supports: V=16 F=12 WT=ok NM=0 B=0 g=0 vol=0.009 bbox=[-2.02,-0.52,0.58]..[-1.88,0.52,0.98] size=[0.14,1.04,0.40]
+  tags: back(2) bottom(2) front(2) left(2) right(2) top(2)
+diff: +arm_bands (vol=0.006); +arm_beam (vol=0.055); +arm_cup (vol=0.020); +arm_hook (vol=0.000); +axle_front (vol=0.013); +axle_rear (vol=0.013); +bearing_blocks (vol=0.020); +bolts (vol=0.001); +brace_front_l (vol=0.023); +brace_front_r (vol=0.023); +brace_rear_l (vol=0.021); +brace_rear_r (vol=0.021); +corner_plates (vol=0.007); +cross_front (vol=0.035); +cross_mid (vol=0.035); +cross_rear (vol=0.035); +cup_rim (vol=0.002); +linch_pins (vol=0.001); +pad_straps (vol=0.004); +pawl_posts (vol=0.005); +pawls (vol=0.001); +pine_leaves (vol=1.553); +pine_trunk (vol=0.041); +post_l (vol=0.036); +post_r (vol=0.036); +rail_l (vol=0.106); +rail_r (vol=0.106); +ratchet_l (vol=0.009); +ratchet_r (vol=0.009); +rock (vol=0.037); +skein (vol=0.046); +skein_frames (vol=0.016); +stone_block (vol=0.042); +stop_bar (vol=0.044); +stop_pad (vol=0.025); +tire_fl (vol=0.004); +tire_fr (vol=0.004); +tire_rl (vol=0.004); +tire_rr (vol=0.004); +torsion_pin (vol=0.007); +trigger_lever (vol=0.001); +wheel_fl (vol=0.020); +wheel_fr (vol=0.020); +wheel_rl (vol=0.020); +wheel_rr (vol=0.020); +winch_drum (vol=0.022); +winch_handles (vol=0.002); +winch_rope (vol=0.001); +winch_rope_wrap (vol=0.012); +winch_supports (vol=0.009)

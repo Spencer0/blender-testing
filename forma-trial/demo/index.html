@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Forma Catapult Demo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Alegreya+Sans:wght@400;500;700&display=swap">
+<style>
+/* VOICE: a game demo — atmospheric, the scene is the whole page.
+   IDEA: a siege field at late afternoon; the UI is a small campaign plaque.
+   PICTURE: full-bleed 3D field, catapult left, limestone wall downrange.
+   COLOUR and TYPE: sky blue to warm haze, oak and limestone, fire-red accent; Cinzel + Alegreya Sans.
+   LAYOUT: canvas fills the viewport; title top-left, parts list top-right, controls bottom. */
+:root{color-scheme:light dark;--panel:light-dark(rgba(253,248,238,.9),rgba(24,19,14,.82));--ink:light-dark(#21170e,#f3e9d8);--mute:light-dark(#6b5a45,#bfae94);--line:light-dark(rgba(80,55,25,.18),rgba(240,220,190,.14));--fire:#c23b17;--fire2:#e4572e}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:#e8d2ad;color:var(--ink);font:16px/1.5 "Alegreya Sans",system-ui,sans-serif;overflow:hidden}
+#stage{position:fixed;inset:0}
+#stage canvas{display:block;width:100%;height:100%}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);box-shadow:0 8px 30px rgba(40,25,10,.18)}
+#title{position:fixed;left:16px;top:16px;padding:14px 18px;max-width:min(430px,calc(100vw - 32px))}
+h1{font:700 clamp(22px,3vw,32px)/1.05 Cinzel,serif;margin:0 0 6px;letter-spacing:.01em}
+#title p{margin:0;font-size:15px;color:var(--mute)}
+#status{margin-top:8px!important;color:var(--ink)!important;font-weight:500;font-variant-numeric:tabular-nums}
+#parts{position:fixed;right:16px;top:16px;width:260px;max-height:calc(100vh - 140px);display:flex;flex-direction:column}
+#parts summary{cursor:pointer;padding:12px 16px;font-weight:700;list-style:none;display:flex;justify-content:space-between;gap:8px;min-height:44px;align-items:center}
+#parts summary::-webkit-details-marker{display:none}
+#parts summary span{color:var(--mute);font-weight:400;font-size:14px}
+#plist{margin:0;padding:0 8px 10px;list-style:none;overflow-y:auto;max-height:calc(100vh - 210px)}
+#plist li{display:flex;justify-content:space-between;gap:8px;padding:4px 8px;border-radius:6px;font-size:14px;cursor:default}
+#plist li:hover,#plist li:focus{background:rgba(194,59,23,.14);outline:none}
+#plist li b{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#plist li i{font-style:normal;color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap}
+#bar{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;padding:10px;width:max-content;max-width:calc(100vw - 32px)}
+button{font:700 16px "Alegreya Sans",sans-serif;min-height:44px;padding:0 18px;border-radius:9px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+button:hover{background:rgba(120,80,30,.1)}
+button:focus-visible,label:focus-within{outline:2px solid var(--fire2);outline-offset:2px}
+#fire{background:var(--fire);border-color:var(--fire);color:#fff8ef;padding:0 26px;font-size:17px}
+#fire:hover{background:var(--fire2)}
+#fire:disabled{opacity:.5;cursor:default}
+label{display:flex;gap:6px;align-items:center;min-height:44px;padding:0 10px;border-radius:9px;cursor:pointer;font-size:15px;user-select:none}
+input[type=checkbox]{width:18px;height:18px;accent-color:var(--fire)}
+#load{position:fixed;inset:0;display:grid;place-items:center;background:linear-gradient(#6f9fd0,#f2d9b0);color:#21170e;font:700 20px Cinzel,serif;text-align:center;z-index:5;transition:opacity .5s}
+#load small{display:block;font:500 15px "Alegreya Sans",sans-serif;margin-top:8px;color:#4b3a26}
+@media(max-width:700px){#parts{top:auto;bottom:150px;right:16px;width:220px;max-height:40vh}#plist{max-height:calc(40vh - 60px)}#title{padding:10px 14px}#title p{font-size:14px}}
+@media(max-width:480px){#parts{display:none}button{padding:0 12px}label{padding:0 6px;font-size:14px}}
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<div id="load">Raising the siege engine<small id="loadp">Loading model…</small></div>
+<header id="title" class="panel">
+  <h1>Forma Catapult</h1>
+  <p>Every part was written as text and built by Forma, a Rust modelling engine. The wall is 86 limestone blocks with rigid-body physics.</p>
+  <p id="status" aria-live="polite">Loading…</p>
+</header>
+<details id="parts" class="panel">
+  <summary>Catapult parts <span id="pcount"></span></summary>
+  <ul id="plist"></ul>
+</details>
+<div id="bar" class="panel">
+  <button id="fire" disabled>Fire</button>
+  <button id="reset">Reset</button>
+  <label><input type="checkbox" id="slow"> Slow motion</label>
+  <label><input type="checkbox" id="follow" checked> Follow shot</label>
+  <label><input type="checkbox" id="explode"> Exploded view</label>
+</div>
+
+<script type="importmap">
+{"imports":{
+  "three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
+  "cannon-es":"https://cdn.jsdelivr.net/npm/cannon-es@0.20.0/dist/cannon-es.js"
+}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import * as CANNON from 'cannon-es';
+
+const $ = id => document.getElementById(id);
+const status = t => { $('status').textContent = t; };
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// ---------- renderer / scene ----------
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+$('stage').appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+{
+  const c = document.createElement('canvas'); c.width = 4; c.height = 256;
+  const g = c.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, 256);
+  gr.addColorStop(0, '#5d8fc7'); gr.addColorStop(0.55, '#b9cfe0'); gr.addColorStop(1, '#f0d6ad');
+  g.fillStyle = gr; g.fillRect(0, 0, 4, 256);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  scene.background = t;
+}
+scene.fog = new THREE.Fog(0xe9d4b0, 35, 120);
+
+const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 400);
+const HOME_POS = new THREE.Vector3(-7.5, 4.2, 9.5), HOME_TGT = new THREE.Vector3(3.5, 1.2, 0);
+camera.position.copy(HOME_POS);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.copy(HOME_TGT);
+controls.enableDamping = true;
+controls.maxPolarAngle = Math.PI * 0.49;
+controls.minDistance = 2; controls.maxDistance = 60;
+
+scene.add(new THREE.HemisphereLight(0xd6e6ff, 0x6b5a3a, 1.1));
+const sun = new THREE.DirectionalLight(0xffe0b5, 2.8);
+sun.position.set(-12, 20, 14); sun.target.position.set(6, 0, 0);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -16, right: 16, top: 16, bottom: -16, near: 1, far: 70 });
+sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02;
+scene.add(sun, sun.target);
+
+// ground with a little noise
+{
+  const c = document.createElement('canvas'); c.width = c.height = 256;
+  const g = c.getContext('2d'); g.fillStyle = '#6f8a45'; g.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 5000; i++) {
+    const v = Math.random(); g.fillStyle = v < .5 ? 'rgba(60,90,40,.35)' : 'rgba(150,160,80,.3)';
+    g.fillRect(Math.random() * 256, Math.random() * 256, 2, 2);
+  }
+  const tex = new THREE.CanvasTexture(c); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(60, 60); tex.colorSpace = THREE.SRGBColorSpace;
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(300, 300), new THREE.MeshStandardMaterial({ map: tex, roughness: 1 }));
+  ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+  const path = new THREE.Mesh(new THREE.PlaneGeometry(26, 3.2), new THREE.MeshStandardMaterial({ color: 0x9b8462, roughness: 1, transparent: true, opacity: .75 }));
+  path.rotation.x = -Math.PI / 2; path.position.set(5, 0.005, 0); path.receiveShadow = true; scene.add(path);
+}
+
+// ---------- physics ----------
+const world = new CANNON.World({ gravity: new CANNON.Vec3(0, -9.81, 0) });
+world.allowSleep = true;
+world.solver.iterations = 20;
+world.broadphase = new CANNON.SAPBroadphase(world);
+const stoneMat = new CANNON.Material('stone');
+world.defaultContactMaterial.friction = 0.55;
+world.defaultContactMaterial.restitution = 0.05;
+world.addContactMaterial(new CANNON.ContactMaterial(stoneMat, stoneMat, { friction: 0.6, restitution: 0.04 }));
+const groundBody = new CANNON.Body({ mass: 0, shape: new CANNON.Plane(), material: stoneMat });
+groundBody.quaternion.setFromEuler(-Math.PI / 2, 0, 0);
+world.addBody(groundBody);
+
+// ---------- state ----------
+const WALL_X = 14, BH = [0.17, 0.125, 0.25]; // block half extents (x depth, y height, z length)
+const PIVOT = new THREE.Vector3(0, 0.62, 0);
+const TH0 = THREE.MathUtils.degToRad(3), TH_STOP = THREE.MathUtils.degToRad(96), TH_REL = THREE.MathUtils.degToRad(50), SWING_T = 0.34;
+const ROCK_LOCAL = new THREE.Vector3(-1.7, 0.94 - 0.62, 0);
+let armPivot, rockMesh, rockBody = null, winchRope, bricks = [], parts = [], templates = {};
+let phase = 'loading', t = 0, slow = false, follow = true, followActive = false, impactDone = false, impactSpeed = 0, shake = 0;
+let explodeT = 0, explodeOn = false, resetCam = false;
+
+// ---------- sound (made on the fly, after a click) ----------
+let actx = null;
+function noise(dur, f0, f1, gain, q = 0.8) {
+  if (!actx) return;
+  const n = actx.sampleRate * dur, buf = actx.createBuffer(1, n, actx.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 2);
+  const src = actx.createBufferSource(); src.buffer = buf;
+  const f = actx.createBiquadFilter(); f.type = 'lowpass'; f.Q.value = q;
+  f.frequency.setValueAtTime(f0, actx.currentTime); f.frequency.exponentialRampToValueAtTime(f1, actx.currentTime + dur);
+  const g = actx.createGain(); g.gain.value = gain;
+  src.connect(f).connect(g).connect(actx.destination); src.start();
+}
+
+// ---------- dust ----------
+const DUST_N = 400;
+const dustGeo = new THREE.BufferGeometry();
+const dustPos = new Float32Array(DUST_N * 3), dustVel = new Float32Array(DUST_N * 3), dustLife = new Float32Array(DUST_N);
+dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPos, 3));
+const dustTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
+  const r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, 'rgba(225,210,180,.9)'); r.addColorStop(1, 'rgba(225,210,180,0)');
+  g.fillStyle = r; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
+const dustMat = new THREE.PointsMaterial({ size: 0.9, map: dustTex, transparent: true, depthWrite: false, opacity: 0.85 });
+const dust = new THREE.Points(dustGeo, dustMat); dust.frustumCulled = false; scene.add(dust);
+let dustAge = 99, dustNext = 0;
+function puff(p, count, spread) {
+  for (let k = 0; k < count; k++) {
+    const i = dustNext++ % DUST_N;
+    dustPos.set([p.x + (Math.random() - .5) * spread, p.y + (Math.random() - .5) * spread, p.z + (Math.random() - .5) * spread], i * 3);
+    dustVel.set([(Math.random() - .3) * 3, Math.random() * 2.5, (Math.random() - .5) * 4], i * 3);
+    dustLife[i] = 1;
+  }
+  dustAge = 0;
+}
+function stepDust(dt) {
+  for (let i = 0; i < DUST_N; i++) {
+    if (dustLife[i] <= 0) { dustPos[i * 3 + 1] = -50; continue; }
+    dustLife[i] -= dt * 0.4;
+    for (let a = 0; a < 3; a++) { dustPos[i * 3 + a] += dustVel[i * 3 + a] * dt; dustVel[i * 3 + a] *= 1 - dt * 1.5; }
+    dustVel[i * 3 + 1] -= dt * 0.6;
+  }
+  dustAge += dt;
+  dustMat.opacity = 0.85 * Math.max(0, 1 - dustAge / 3);
+  dustGeo.attributes.position.needsUpdate = true;
+}
+
+// ---------- load model ----------
+async function loadGLB(url) {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error('HTTP ' + res.status);
+  const total = +res.headers.get('content-length') || 0, reader = res.body.getReader(), chunks = []; let got = 0;
+  for (;;) {
+    const { done, value } = await reader.read(); if (done) break;
+    chunks.push(value); got += value.length;
+    $('loadp').textContent = `Loading model… ${(got / 1048576).toFixed(2)} MB${total ? ' of ' + (total / 1048576).toFixed(2) + ' MB' : ''}`;
+  }
+  const raw = new Uint8Array(got); let o = 0; for (const c of chunks) { raw.set(c, o); o += c.length; }
+  const b64 = JSON.parse(new TextDecoder().decode(raw)).glb, bin = atob(b64), buf = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
+  return new Promise((ok, bad) => new GLTFLoader().parse(buf.buffer, '', ok, bad));
+}
+
+const TEMPLATE_NAMES = ['rock', 'stone_block', 'pine_trunk', 'pine_leaves'];
+const ARM_NAMES = ['arm_beam', 'arm_bands', 'arm_cup', 'cup_rim', 'arm_hook'];
+
+function build(gltf) {
+  const catapult = new THREE.Group(); catapult.position.y = 0.022; scene.add(catapult);
+  armPivot = new THREE.Group(); armPivot.position.copy(PIVOT); catapult.add(armPivot);
+  const meshes = []; gltf.scene.traverse(o => { if (o.isMesh) meshes.push(o); });
+  for (const m of meshes) {
+    m.material = m.material.clone();
+    m.castShadow = m.receiveShadow = true;
+    if (TEMPLATE_NAMES.includes(m.name)) { templates[m.name] = m; continue; }
+    if (ARM_NAMES.includes(m.name)) { m.position.sub(PIVOT); armPivot.add(m); }
+    else catapult.add(m);
+    if (m.name === 'winch_rope') winchRope = m;
+    m.userData.base = m.position.clone();
+    parts.push(m);
+  }
+  catapult.updateMatrixWorld(true);
+  const ctr = new THREE.Vector3(-0.2, 1.0, 0);
+  for (const m of parts) {
+    const c = new THREE.Box3().setFromObject(m).getCenter(new THREE.Vector3());
+    m.userData.off = c.sub(ctr).multiplyScalar(0.9);
+  }
+
+  // rock
+  rockMesh = templates.rock; rockMesh.material.color.multiplyScalar(0.9);
+
+  // wall
+  const bg = templates.stone_block.geometry, bm = templates.stone_block.material;
+  const shape = new CANNON.Box(new CANNON.Vec3(...BH));
+  for (let c = 0; c < 9; c++) {
+    const odd = c % 2, n = odd ? 9 : 10;
+    for (let i = 0; i < n; i++) {
+      const mesh = new THREE.Mesh(bg, bm.clone());
+      mesh.material.color.offsetHSL(0, 0, (Math.random() - .5) * 0.08);
+      mesh.castShadow = mesh.receiveShadow = true; scene.add(mesh);
+      const home = new CANNON.Vec3(WALL_X, BH[1] + c * (BH[1] * 2 + 0.001), -2.25 + (odd ? 0.25 : 0) + i * 0.5);
+      const body = new CANNON.Body({ mass: 60, shape, material: stoneMat, sleepSpeedLimit: 0.12, sleepTimeLimit: 0.6 });
+      world.addBody(body);
+      bricks.push({ mesh, body, home });
+    }
+  }
+
+  // pines, scattered off the firing lane
+  let s = 7; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  for (let k = 0; k < 70; k++) {
+    const a = rnd() * Math.PI * 2, r = 14 + rnd() * 50, x = 6 + Math.cos(a) * r, z = Math.sin(a) * r;
+    if (Math.abs(z) < 8 && x > -10 && x < 24) continue;
+    const sc = 0.8 + rnd() * 0.9, ry = rnd() * 6;
+    for (const n of ['pine_trunk', 'pine_leaves']) {
+      const m = templates[n].clone(); m.position.set(x, 0, z); m.scale.setScalar(sc); m.rotation.y = ry; scene.add(m);
+    }
+  }
+
+  // parts list
+  const tris = m => (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3;
+  const total = parts.reduce((a, m) => a + tris(m), 0);
+  $('pcount').textContent = `${parts.length} · ${Math.round(total).toLocaleString()} tris`;
+  $('plist').innerHTML = parts.map((m, i) => `<li tabindex="0" data-i="${i}"><b>${m.name.replace(/_/g, ' ')}</b><i>${Math.round(tris(m)).toLocaleString()}</i></li>`).join('');
+  const hi = (i, on) => { const m = parts[i]; if (m) { m.material.emissive.setHex(on ? 0xff6a1a : 0); m.material.emissiveIntensity = on ? 0.9 : 0; } };
+  for (const li of $('plist').children) {
+    const i = +li.dataset.i;
+    li.addEventListener('mouseenter', () => hi(i, true)); li.addEventListener('mouseleave', () => hi(i, false));
+    li.addEventListener('focus', () => hi(i, true)); li.addEventListener('blur', () => hi(i, false));
+  }
+  if (innerWidth > 900) $('parts').open = true;
+  reset();
+  $('load').style.opacity = 0; setTimeout(() => $('load').remove(), 600);
+}
+
+// ---------- actions ----------
+function reset() {
+  if (rockBody) { world.removeBody(rockBody); rockBody = null; }
+  armPivot.add(rockMesh); rockMesh.position.copy(ROCK_LOCAL); rockMesh.quaternion.identity();
+  armPivot.rotation.z = -TH0;
+  if (winchRope) winchRope.visible = true;
+  for (const b of bricks) {
+    b.body.position.copy(b.home); b.body.quaternion.set(0, 0, 0, 1);
+    b.body.velocity.setZero(); b.body.angularVelocity.setZero(); b.body.sleep();
+  }
+  dustLife.fill(0); dustAge = 99;
+  phase = 'ready'; t = 0; impactDone = false; followActive = false;
+  $('fire').disabled = explodeOn;
+  status(explodeOn ? 'Exploded view — turn it off to fire.' : 'Loaded and wound. Press Fire, or Space.');
+}
+
+function fire() {
+  if (phase !== 'ready' || explodeOn) return;
+  try { actx = actx || new AudioContext(); actx.resume(); } catch (e) { actx = null; }
+  noise(0.25, 900, 120, 0.5, 2);
+  if (winchRope) winchRope.visible = false;
+  phase = 'swing'; t = 0; followActive = follow;
+  $('fire').disabled = true; status('Released!');
+}
+
+function release(omega) {
+  const p = rockMesh.getWorldPosition(new THREE.Vector3());
+  const r = p.clone().sub(armPivot.getWorldPosition(new THREE.Vector3()));
+  const dir = new THREE.Vector3(omega * r.y, -omega * r.x, 0).normalize();          // ω × r, ω along −Z
+  const D = WALL_X - BH[0] - p.x, H = 1.05 - p.y, tanA = dir.y / dir.x, cos2 = dir.x * dir.x;
+  const v = Math.sqrt(9.81 * D * D / (2 * cos2 * (D * tanA - H)));               // ballistic speed that reaches the wall
+  scene.attach(rockMesh);
+  rockBody = new CANNON.Body({ mass: 260, shape: new CANNON.Sphere(0.2), material: stoneMat, linearDamping: 0.005, angularDamping: 0.05, allowSleep: false });
+  rockBody.position.set(p.x, p.y, p.z);
+  rockBody.velocity.set(dir.x * v, dir.y * v, (Math.random() - .5) * 0.6);
+  rockBody.angularVelocity.set(0, 0, -6);
+  rockBody.addEventListener('collide', e => {
+    if (impactDone || e.body === groundBody) return;
+    impactDone = true; impactSpeed = rockBody.velocity.length();
+    puff(rockBody.position, 260, 1.2); shake = reduced ? 0 : 0.35;
+    noise(0.9, 1800, 60, 0.9, 0.5); setTimeout(() => noise(1.4, 700, 40, 0.5, 0.4), 90);
+  });
+  world.addBody(rockBody);
+  noise(0.6, 2400, 300, 0.25, 1);
+}
+
+$('fire').onclick = fire;
+$('reset').onclick = () => { if (phase !== 'loading') { reset(); resetCam = true; } };
+$('slow').onchange = e => { slow = e.target.checked; };
+$('follow').onchange = e => { follow = e.target.checked; if (!follow) followActive = false; };
+$('explode').onchange = e => { explodeOn = e.target.checked; if (phase !== 'loading') reset(); };
+addEventListener('keydown', e => { if (e.code === 'Space' && e.target.tagName !== 'BUTTON' && e.target.tagName !== 'INPUT') { e.preventDefault(); fire(); } });
+controls.addEventListener('start', () => { followActive = false; });
+
+// ---------- loop ----------
+function resize() {
+  const w = innerWidth, h = innerHeight;
+  renderer.setSize(w, h, false); camera.aspect = w / h;
+  camera.fov = w < 600 ? 60 : 45; camera.updateProjectionMatrix();
+}
+addEventListener('resize', resize); resize();
+
+const clock = new THREE.Clock(), tmpV = new THREE.Vector3();
+renderer.setAnimationLoop(() => {
+  const real = Math.min(clock.getDelta(), 1 / 30), dt = real * (slow ? 0.2 : 1);
+  if (phase === 'swing' || phase === 'flight') {
+    t += dt;
+    let th;
+    if (t < SWING_T) th = TH0 + (TH_STOP - TH0) * (t / SWING_T) ** 2;
+    else th = TH_STOP - 0.2 * Math.exp(-(t - SWING_T) / 0.18) * Math.abs(Math.sin((t - SWING_T) * 20));
+    armPivot.rotation.z = -th;
+    if (phase === 'swing' && th >= TH_REL) {
+      armPivot.updateMatrixWorld(true);
+      release(2 * (TH_STOP - TH0) * t / SWING_T ** 2); phase = 'flight';
+    }
+  }
+  if (phase !== 'loading') {
+    world.step(1 / 120, dt, 10);
+    for (const b of bricks) { b.mesh.position.copy(b.body.position); b.mesh.quaternion.copy(b.body.quaternion); }
+    if (rockBody) { rockMesh.position.copy(rockBody.position); rockMesh.quaternion.copy(rockBody.quaternion); }
+    if (impactDone && phase === 'flight') {
+      const moved = bricks.filter(b => b.body.position.distanceTo(b.home) > 0.3).length;
+      status(`Hit at ${impactSpeed.toFixed(1)} m/s — ${moved} of ${bricks.length} blocks knocked loose. Reset to reload.`);
+    } else if (rockBody && !impactDone) status(`In flight: ${rockBody.velocity.length().toFixed(1)} m/s, ${rockBody.position.y.toFixed(1)} m up`);
+  }
+  // exploded view
+  explodeT += ((explodeOn ? 1 : 0) - explodeT) * Math.min(1, real * 5);
+  for (const m of parts) m.position.copy(m.userData.base).addScaledVector(m.userData.off, explodeT);
+  stepDust(dt);
+  // camera
+  if (followActive && rockBody) {
+    const p = impactDone ? tmpV.set(WALL_X, 1.2, 0) : rockBody.position;
+    controls.target.lerp(tmpV.set(p.x, p.y, p.z), Math.min(1, real * 6));
+    const want = new THREE.Vector3(p.x - 7, Math.max(2.5, p.y + 1.5), p.z + 8);
+    camera.position.lerp(want, Math.min(1, real * (impactDone ? 1.5 : 4)));
+  } else if (phase === 'ready' && !explodeOn && camera.position.distanceTo(HOME_POS) > 0.05 && followActive === false && resetCam) {
+    camera.position.lerp(HOME_POS, Math.min(1, real * 3)); controls.target.lerp(HOME_TGT, Math.min(1, real * 3));
+    if (camera.position.distanceTo(HOME_POS) < 0.06) resetCam = false;
+  }
+  controls.update();
+  if (shake > 0) { shake = Math.max(0, shake - real); camera.position.x += (Math.random() - .5) * shake * 0.4; camera.position.y += (Math.random() - .5) * shake * 0.4; }
+  renderer.render(scene, camera);
+});
+
+loadGLB('catapult.json').then(build).catch(err => {
+  $('loadp').textContent = 'Could not load the model: ' + err.message;
+  status('Model failed to load.');
+});
+</script>
+</body>
+</html>
