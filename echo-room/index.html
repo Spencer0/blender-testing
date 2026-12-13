@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Echo room</title>
+<meta name="claude:search" content="Echo room is a one-tap timing game. A dot waits somewhere in the room; tap anywhere to sound it, and it rings out as an expanding circle that repeats every six seconds forever. Two rings must never touch, so each new tap has to fit between all of your earlier ones. It looks like overlapping coloured ink circles and builds a looping pentatonic tune as you play.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500&family=Syne:wght@700&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: the room is the whole screen. A slim bar of labels above, one sentence of rules below, five spot inks for five notes. */
+:root {
+  --paper: #e9e8f1;
+  --ink: #20203a;
+  --muted: #74748f;
+  --rule: #cdcddc;
+  --panel: #ffffff;
+  --c1: #2f5bd8; --c2: #e8358f; --c3: #e9800f; --c4: #0f9d8a; --c5: #7b3fd1;
+  --display: "Syne", "Trebuchet MS", "Segoe UI", sans-serif;
+  --body: "DM Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #12132a; --ink: #ecebf7; --muted: #8d8dab; --rule: #2b2c4c; --panel: #1c1d3a;
+    --c1: #6f93ff; --c2: #ff6bb0; --c3: #ffab4a; --c4: #3fd0bb; --c5: #b184ff;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #12132a; --ink: #ecebf7; --muted: #8d8dab; --rule: #2b2c4c; --panel: #1c1d3a;
+  --c1: #6f93ff; --c2: #ff6bb0; --c3: #ffab4a; --c4: #3fd0bb; --c5: #b184ff;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  background: var(--paper); color: var(--ink);
+  font-family: var(--body); font-size: 13px;
+  display: flex; flex-direction: column; overflow: hidden;
+  -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent;
+}
+header { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 18px 10px; }
+h1 { font-family: var(--display); font-weight: 700; font-size: 20px; line-height: 1; margin: 0; letter-spacing: -.01em; }
+.hud { display: flex; align-items: center; gap: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.hud b { color: var(--ink); font-weight: 500; }
+button {
+  font: inherit; color: var(--ink); background: transparent;
+  border: 1px solid var(--rule); border-radius: 999px; padding: 5px 11px; cursor: pointer;
+}
+button:focus-visible { outline: 2px solid var(--c2); outline-offset: 2px; }
+#loop { height: 3px; background: var(--rule); }
+#loopbar { height: 100%; width: 0; background: var(--ink); }
+#stage { flex: 1; min-height: 0; position: relative; }
+canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: pointer; }
+footer { padding: 10px 18px 13px; border-top: 1px solid var(--rule); color: var(--muted); line-height: 1.45; }
+#over {
+  position: absolute; left: 18px; right: 18px; bottom: 18px; max-width: 400px; margin: 0 auto;
+  background: var(--panel); border: 1px solid var(--rule); border-radius: 14px;
+  padding: 18px; display: flex; flex-direction: column; gap: 9px;
+  box-shadow: 0 12px 34px rgba(10,10,40,.22);
+}
+#over[hidden] { display: none; }
+#over h2 { font-family: var(--display); font-weight: 700; font-size: 22px; line-height: 1.15; margin: 0; text-wrap: balance; }
+#over p { margin: 0; color: var(--muted); line-height: 1.5; font-variant-numeric: tabular-nums; }
+#over p b { color: var(--ink); font-weight: 500; }
+#again { align-self: flex-start; background: var(--ink); border-color: var(--ink); color: var(--paper); padding: 9px 16px; font-weight: 500; margin-top: 3px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Echo room</h1>
+  <div class="hud">
+    <span>echoes <b id="count">0</b></span>
+    <span>best <b id="best">0</b></span>
+    <button id="snd" type="button" aria-pressed="true">Sound on</button>
+  </div>
+</header>
+<div id="loop" role="img" aria-label="Position in the six second loop"><div id="loopbar"></div></div>
+<div id="stage">
+  <canvas id="room" aria-label="A room of repeating rings with one dot waiting to be sounded"></canvas>
+  <div id="over" hidden>
+    <h2 id="overTitle">Two echoes touched</h2>
+    <p id="overStats"></p>
+    <button id="again" type="button">Start a new room</button>
+  </div>
+</div>
+<footer>Tap anywhere to sound the waiting dot. It will ring again every 6 seconds, forever. Two rings must never touch.</footer>
+
+<script>
+(() => {
+const L = 6, D = 1.5;                 // loop length and ring lifetime, seconds
+const SCALE = [0, 2, 4, 7, 9];        // major pentatonic
+const cv = document.getElementById('room'), ctx = cv.getContext('2d');
+const stage = document.getElementById('stage');
+const $ = id => document.getElementById(id);
+
+let vw = 1, vh = 1, dpr = 1, R = 60, col = {};
+let T = 0, prevT = 0, echoes, seed, nextSeedAt, pending, freeze, started, over, placed;
+let best = 0;
+try { best = +localStorage.getItem('echo-room-best') || 0; } catch (e) {}
+
+function readColors() {
+  const s = getComputedStyle(document.documentElement);
+  for (const k of ['paper', 'ink', 'muted', 'rule', 'c1', 'c2', 'c3', 'c4', 'c5']) col[k] = s.getPropertyValue('--' + k).trim();
+}
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', readColors);
+new MutationObserver(readColors).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+
+const mod = (a, n) => ((a % n) + n) % n;
+const dist = (a, b) => Math.hypot((a.x - b.x) * vw, (a.y - b.y) * vh);
+const noteOf = y => Math.max(0, Math.min(9, Math.floor((1 - y) * 10)));
+
+/* Two rings a phase-gap g apart (g < D) grow to a combined reach of R*(2 - g/D)
+   while both are alive. They touch if their centres are closer than that. */
+function clash(p, phase, e) {
+  let g = Math.abs(phase - e.phi); g = Math.min(g, L - g);
+  return g < D && dist(p, e) < R * (2 - g / D);
+}
+function safeWindow(p) {            // longest run of safe phases, in samples of L/60
+  let bestRun = 0, run = 0, start = -1, bestStart = -1;
+  for (let k = 0; k < 120; k++) {
+    const ph = (k % 60) / 60 * L;
+    if (echoes.every(e => !clash(p, ph, e))) { if (!run) start = k; run++; if (run > bestRun) { bestRun = run; bestStart = start; } }
+    else run = 0;
+  }
+  return { len: Math.min(bestRun, 60), mid: ((bestStart + bestRun / 2) % 60) / 60 * L };
+}
+function findSpot(need = 4) {
+  for (let i = 0; i < 80; i++) {
+    const mx = Math.min(0.3, R * 0.6 / vw), my = Math.min(0.3, R * 0.6 / vh);
+    const p = { x: mx + Math.random() * (1 - 2 * mx), y: my + Math.random() * (1 - 2 * my) };
+    if (echoes.some(e => dist(p, e) < R * 0.4)) continue;
+    const w = safeWindow(p);
+    if (w.len >= need) return { p, w };
+  }
+  return null;
+}
+
+function reset() {
+  echoes = []; seed = null; pending = null; freeze = 0; started = false; over = false; placed = 0;
+  for (let i = 0; i < 3; i++) {          // three echoes already in the room, so the rule is visible
+    const s = findSpot(); if (!s) break;
+    echoes.push({ x: s.p.x, y: s.p.y, phi: s.w.mid, born: -1e9, note: noteOf(s.p.y) });
+  }
+  nextSeedAt = T;
+  $('over').hidden = true;
+}
+function spawnSeed() {
+  const s = (!started && findSpot(60)) || findSpot();   // the first dot is safe whenever you tap
+  if (!s) return end('The room is full', 'No quiet moment is left anywhere.');
+  seed = { x: s.p.x, y: s.p.y, t0: T, note: noteOf(s.p.y) };
+}
+function fire() {
+  if (!seed || over || pending) return;
+  started = true;
+  const e = { x: seed.x, y: seed.y, phi: mod(T, L), born: T, note: seed.note };
+  let hit = null;
+  for (const o of echoes) {
+    if (!clash(e, e.phi, o)) continue;
+    const d = dist(e, o) * D / R, lead = mod(e.phi - o.phi, L);   // lead: how long ago theirs started
+    const u = lead < D ? Math.max(0, (d - lead) / 2) : Math.max(L - lead, (d + (L - lead)) / 2);
+    if (!hit || u < hit.u) hit = { u, o };
+  }
+  echoes.push(e); placed++; seed = null; ping(e);
+  if (hit) pending = { at: T + hit.u, a: e, b: hit.o };
+  else nextSeedAt = T + 0.45;
+}
+function end(title, why) {
+  over = true; seed = null;
+  const record = placed > best;
+  if (record) { best = placed; try { localStorage.setItem('echo-room-best', String(best)); } catch (e) {} }
+  $('overTitle').textContent = title;
+  $('overStats').innerHTML = why + ' You placed <b>' + placed + (placed === 1 ? ' echo' : ' echoes') + '</b>' +
+    (record && placed ? ', your fullest room yet.' : '.') + ' The room keeps playing what you made.';
+  $('over').hidden = false;
+  $('again').focus({ preventScroll: true });
+}
+
+/* ---------- sound ---------- */
+let actx = null, soundOn = true;
+function wake() {
+  if (!soundOn) return;
+  try {
+    if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+    if (actx.state === 'suspended') actx.resume();
+  } catch (e) { actx = null; }
+}
+function tone(freq, type, peak, len) {
+  if (!soundOn || !actx || actx.state !== 'running') return;
+  try {
+    const t = actx.currentTime, o = actx.createOscillator(), g = actx.createGain();
+    o.type = type; o.frequency.value = freq;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(peak, t + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+    o.connect(g).connect(actx.destination); o.start(t); o.stop(t + len + 0.02);
+  } catch (e) {}
+}
+const ping = e => tone(196 * Math.pow(2, (SCALE[e.note % 5] + 12 * Math.floor(e.note / 5)) / 12), 'sine', 0.09, 0.9);
+$('snd').addEventListener('click', () => {
+  soundOn = !soundOn;
+  $('snd').textContent = soundOn ? 'Sound on' : 'Sound off';
+  $('snd').setAttribute('aria-pressed', String(soundOn));
+  wake();
+});
+
+/* ---------- input: one tap, anywhere ---------- */
+cv.addEventListener('pointerdown', e => { wake(); fire(); e.preventDefault(); });
+cv.addEventListener('pointerup', wake);
+addEventListener('keydown', e => {
+  if ((e.key === ' ' || e.key === 'Enter') && !(e.target instanceof HTMLButtonElement)) { wake(); fire(); e.preventDefault(); }
+});
+$('again').addEventListener('click', () => { wake(); reset(); });
+
+/* ---------- loop ---------- */
+function step(dt) {
+  if (freeze > 0) {
+    freeze -= dt;
+    if (freeze <= 0) {
+      echoes.splice(echoes.indexOf(pending.a), 1); placed--; pending = null;
+      end('Two echoes touched', 'That tap rang into one of your earlier ones.');
+    }
+    return;
+  }
+  prevT = T; T += dt;
+  if (pending && T >= pending.at) { T = pending.at; freeze = 1.4; tone(82, 'sawtooth', 0.09, 0.5); return; }
+  for (const e of echoes)
+    if (T > e.born + 0.01 && Math.floor((T - e.phi) / L) > Math.floor((prevT - e.phi) / L)) ping(e);
+  if (seed && started && T - seed.t0 >= L) fire();          // a dot left waiting sounds itself
+  if (!seed && !over && !pending && T >= nextSeedAt) spawnSeed();
+}
+const localOf = e => (T < e.born ? -1 : mod(T - e.phi, L));
+
+function draw() {
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = col.paper; ctx.fillRect(0, 0, vw, vh);
+
+  for (const e of echoes) {
+    const u = localOf(e), c = col['c' + (e.note % 5 + 1)], x = e.x * vw, y = e.y * vh;
+    if (u >= 0 && u < D) {
+      const k = u / D, fade = k > 0.88 ? (1 - k) / 0.12 : 1;
+      ctx.beginPath(); ctx.arc(x, y, R * k, 0, 6.3);
+      ctx.fillStyle = c; ctx.globalAlpha = 0.17 * fade; ctx.fill();
+      ctx.strokeStyle = c; ctx.lineWidth = 2; ctx.globalAlpha = 0.95 * fade; ctx.stroke();
+    }
+    // the dot swells in the last second before it rings again
+    const wait = L - (u < 0 ? 0 : u), swell = wait < 1 ? 1 - wait : 0;
+    ctx.globalAlpha = 1; ctx.fillStyle = c;
+    ctx.beginPath(); ctx.arc(x, y, 3.5 + swell * 3.5, 0, 6.3); ctx.fill();
+  }
+
+  if (seed) {
+    const x = seed.x * vw, y = seed.y * vh, c = col['c' + (seed.note % 5 + 1)];
+    ctx.strokeStyle = col.muted; ctx.lineWidth = 1; ctx.globalAlpha = 0.6;
+    ctx.setLineDash([3, 6]); ctx.beginPath(); ctx.arc(x, y, R, 0, 6.3); ctx.stroke(); ctx.setLineDash([]);
+    ctx.globalAlpha = 1;
+    const pulse = 1 + 0.12 * Math.sin(performance.now() / 180);
+    ctx.fillStyle = col.paper; ctx.strokeStyle = c; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(x, y, 8 * pulse, 0, 6.3); ctx.fill(); ctx.stroke();
+    const left = started ? Math.max(0, 1 - (T - seed.t0) / L) : 1;   // one full loop to choose a moment
+    ctx.strokeStyle = col.ink; ctx.lineWidth = 2.5; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.arc(x, y, 17, -Math.PI / 2, -Math.PI / 2 + left * Math.PI * 2); ctx.stroke();
+  }
+
+  if (freeze > 0 && pending) {
+    const { a, b } = pending, ra = R * localOf(a) / D, rb = R * localOf(b) / D;
+    const ax = a.x * vw, ay = a.y * vh, bx = b.x * vw, by = b.y * vh, d = Math.hypot(bx - ax, by - ay) || 1;
+    ctx.strokeStyle = col.ink; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(ax, ay, ra, 0, 6.3); ctx.stroke();
+    ctx.beginPath(); ctx.arc(bx, by, rb, 0, 6.3); ctx.stroke();
+    const tx = ax + (bx - ax) * ra / d, ty = ay + (by - ay) * ra / d;
+    ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(tx - 7, ty - 7); ctx.lineTo(tx + 7, ty + 7); ctx.moveTo(tx + 7, ty - 7); ctx.lineTo(tx - 7, ty + 7); ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+}
+
+let hudCount = -1, hudBest = -1;
+function hud() {
+  if (placed !== hudCount) { hudCount = placed; $('count').textContent = placed; }
+  const b = Math.max(best, placed);
+  if (b !== hudBest) { hudBest = b; $('best').textContent = b; }
+  $('loopbar').style.width = (mod(T, L) / L * 100).toFixed(1) + '%';
+}
+function resize() {
+  vw = Math.max(1, stage.clientWidth); vh = Math.max(1, stage.clientHeight);
+  dpr = Math.min(3, window.devicePixelRatio || 1);
+  cv.width = Math.round(vw * dpr); cv.height = Math.round(vh * dpr);
+  R = Math.sqrt(vw * vh) * 0.15;
+}
+let prev = 0;
+function frame(t) {
+  const dt = Math.min(0.05, (t - prev) / 1000 || 0); prev = t;
+  step(dt); draw(); hud();
+  requestAnimationFrame(frame);
+}
+readColors(); resize(); reset();
+new ResizeObserver(resize).observe(stage);
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

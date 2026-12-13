@@ -4,6 +4,8 @@ Brief: simple, mobile friendly, and unlike any other game.
 
 **Picked: #37, Ink rivers.** The only control is the width of a column of text. Nothing else on the list uses an input that no game has used: text reflow itself. It is in `ink-rivers/index.html`.
 
+**Second build: #9, Echo room.** Every tap repeats forever and two echoes must never touch, so you play against your own history. It is in `echo-room/index.html`.
+
 ## The list
 
 1. You are the pause in a conversation between two blobs; hold to stay silent the right length.
