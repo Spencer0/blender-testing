@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Ink rivers</title>
+<meta name="claude:search" content="Ink rivers is a one-finger typesetting game. A drop of ink sits on a column of justified text; you drag sideways to change the column width so the words reflow and the gaps between them line up into a river the drop can fall through. It looks like a printed page with a magenta ink trail, and plays as an endless arcade puzzle about text wrapping, typography and word spacing.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,500&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: one printed page. A thin colophon bar on top, the column of type fills the rest, the only colour is the ink. */
+:root {
+  --paper: #eef0ed;
+  --ink: #1a2130;
+  --dried: #8b919c;
+  --rule: #c3c8cb;
+  --drop: #d4146e;
+  --panel: #ffffff;
+  --display: "Newsreader", Georgia, "Times New Roman", serif;
+  --label: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #14171c; --ink: #e3e6ea; --dried: #69707c; --rule: #2d333c; --drop: #ff4f9a; --panel: #1d2128;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #14171c; --ink: #e3e6ea; --dried: #69707c; --rule: #2d333c; --drop: #ff4f9a; --panel: #1d2128;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  background: var(--paper); color: var(--ink);
+  font-family: var(--label); font-size: 12px;
+  display: flex; flex-direction: column; overflow: hidden;
+  -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent;
+}
+header {
+  display: flex; flex-direction: column; gap: 8px;
+  padding: 12px 20px 10px; border-bottom: 1px solid var(--rule);
+}
+.row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+h1 { font-family: var(--display); font-style: italic; font-weight: 500; font-size: 24px; line-height: 1; margin: 0; }
+.hud { display: flex; align-items: baseline; gap: 14px; font-variant-numeric: tabular-nums; color: var(--dried); letter-spacing: .02em; }
+.hud b { color: var(--ink); font-weight: 500; }
+button {
+  font: inherit; color: var(--ink); background: transparent;
+  border: 1px solid var(--rule); border-radius: 3px; padding: 4px 8px; cursor: pointer;
+}
+button:focus-visible { outline: 2px solid var(--drop); outline-offset: 2px; }
+.inkrow { display: flex; align-items: center; gap: 10px; color: var(--dried); }
+.track { flex: 1; height: 5px; background: var(--rule); border-radius: 3px; overflow: hidden; }
+#inkbar { height: 100%; width: 100%; background: var(--drop); border-radius: 3px; }
+#stage { flex: 1; min-height: 0; position: relative; }
+canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: ew-resize; }
+footer { padding: 9px 20px 12px; border-top: 1px solid var(--rule); color: var(--dried); line-height: 1.45; }
+#over {
+  position: absolute; left: 20px; right: 20px; bottom: 20px; max-width: 420px; margin: 0 auto;
+  background: var(--panel); border: 1px solid var(--rule); border-top: 3px solid var(--drop);
+  padding: 18px 18px 16px; display: flex; flex-direction: column; gap: 10px;
+  box-shadow: 0 10px 30px rgba(0,0,0,.18);
+}
+#over[hidden] { display: none; }
+#over h2 { font-family: var(--display); font-weight: 500; font-size: 26px; line-height: 1.1; margin: 0; text-wrap: balance; }
+#over p { margin: 0; color: var(--dried); line-height: 1.5; font-variant-numeric: tabular-nums; }
+#over p b { color: var(--ink); font-weight: 500; }
+#again { align-self: flex-start; background: var(--drop); border-color: var(--drop); color: #fff; padding: 9px 14px; font-weight: 500; }
+</style>
+</head>
+<body>
+<header>
+  <div class="row">
+    <h1>Ink rivers</h1>
+    <div class="hud">
+      <span>line <b id="depth">0</b></span>
+      <span>measure <b id="measure">0p0</b></span>
+      <button id="snd" type="button" aria-pressed="true">Sound on</button>
+    </div>
+  </div>
+  <div class="inkrow"><span>ink</span><div class="track" role="img" aria-label="Ink remaining"><div id="inkbar"></div></div></div>
+</header>
+<div id="stage">
+  <canvas id="page" aria-label="A column of text with a drop of ink resting on it"></canvas>
+  <div id="over" hidden>
+    <h2 id="overTitle">The drop dried up</h2>
+    <p id="overStats"></p>
+    <button id="again" type="button">Start a new drop</button>
+  </div>
+</div>
+<footer id="hint">Drag sideways anywhere to change the column width. Open a gap under the drop before it dries. Arrow keys work too.</footer>
+
+<script>
+(() => {
+const TEXT = [
+  "Drag sideways, anywhere, and the column changes its measure. Every word below the drop shuffles to fit, and the spaces between them slide about. When a space opens directly under the drop, the ink seeps through to the next line. Left alone, the drop creeps along the line hunting for a gap of its own, drying as it goes, so help it along.",
+  "Typesetters call a run of spaces stacked one above another a river. In a book it is a flaw, a pale crack wandering down the grey of the page, and compositors spent their evenings nudging words to close it. Here you want the opposite. Line up three or four gaps and the drop pours straight down, gathering ink as it goes.",
+  "Watch the faint channel beneath the drop. It shows how far the ink would fall at this exact width. A narrow measure forces awkward, generous gaps; a wide one packs the words tight and leaves only slivers. Somewhere between the two extremes, extraordinarily long words such as incomprehensibility will occasionally wedge a line wide open.",
+  "Lines the drop has already passed are set for good. They keep whatever width you gave them, so the page above becomes a record of your indecision: long smears where you hesitated, a clean stroke where you found the river first time. Nobody proofreads it. The ink is simply looking for the bottom of a page that has no bottom.",
+  "Gutenberg cast his spaces in several widths so a line could be justified by hand, one thin sliver of metal at a time. Later machines did it with wedges, and now a browser does it sixty times a second while you drag your thumb. The arithmetic has not changed. Whatever the words leave over, the spaces must share.",
+  "A widow is a last line left alone at the top of a page. An orphan is a first line abandoned at the foot. A rag is the uneven edge of unjustified text, and a ladder is a stack of hyphens climbing the margin. Printers named their mistakes tenderly, perhaps because they met them every single day.",
+  "Deeper down the ink dries faster. Short hops will not keep the drop alive for long; only rivers pay back more than they cost. Read ahead, trust the channel, and stop dragging the instant it runs long. Then let go and watch it fall."
+];
+const TOL = 1.5, SETTLE = 0.09, REST_DY = 5, CREEP = 22;
+
+const cv = document.getElementById('page'), ctx = cv.getContext('2d');
+const stage = document.getElementById('stage');
+const $ = id => document.getElementById(id);
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+let vw = 0, vh = 0, dpr = 1, fs = 19, lh = 30, sp = 5, left = 20, maxW = 300, minW = 170, W = 260;
+let font = '', words = [], col = {};
+let frozen, anchor, curY, state, fallT, fallDur, fallFrom, fallTo, openT, restT, run, bestRun, depth, ink;
+let started, dead, camY, dropY, dropX = 80, landX = 80, dir = 1, floats, lines = [];
+let best = 0;
+try { best = +localStorage.getItem('ink-rivers-best') || 0; } catch (e) {}
+
+/* ---------- colours follow the viewer's theme ---------- */
+function readColors() {
+  const s = getComputedStyle(document.documentElement);
+  for (const k of ['paper', 'ink', 'dried', 'rule', 'drop']) col[k] = s.getPropertyValue('--' + k).trim();
+}
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', readColors);
+new MutationObserver(readColors).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+
+/* ---------- type ---------- */
+function measureWords() {
+  font = `${fs}px Newsreader, Georgia, "Times New Roman", serif`;
+  ctx.font = font;
+  sp = ctx.measureText(' ').width || fs * 0.25;
+  words = [];
+  for (const p of TEXT) {
+    const ws = p.split(' ');
+    ws.forEach((t, i) => words.push({ t, w: ctx.measureText(t).width, end: i === ws.length - 1 }));
+  }
+}
+const wordAt = i => words[i % words.length];
+
+// Greedy line break from word i, fully justified unless it ends a paragraph.
+function layLine(i, width) {
+  let sum = 0, n = 0, j = i, end = false;
+  for (;;) {
+    const wd = wordAt(j);
+    if (n > 0 && sum + wd.w + n * sp > width) break;
+    sum += wd.w; n++; j++;
+    if (wd.end) { end = true; break; }
+  }
+  const gap = (end || n === 1) ? sp : (width - sum) / (n - 1);
+  const xs = [], ws = [], ts = [];
+  let x = 0;
+  for (let k = i; k < j; k++) { const wd = wordAt(k); xs.push(x); ws.push(wd.w); ts.push(wd.t); x += wd.w + gap; }
+  return { xs, ws, ts, end, next: j, y: 0 };
+}
+function isOpen(L, x) {
+  for (let k = 0; k < L.xs.length; k++) if (x > L.xs[k] - TOL && x < L.xs[k] + L.ws[k] + TOL) return false;
+  return true;
+}
+function layout() {
+  lines = [];
+  let i = anchor, y = curY;
+  while (lines.length < 3 || (y - camY < vh + lh && lines.length < 70)) {
+    const L = layLine(i, W); L.y = y; lines.push(L);
+    i = L.next; y += lh + (L.end ? lh * 0.55 : 0);
+  }
+}
+
+/* ---------- game ---------- */
+function reset() {
+  frozen = []; anchor = 0; curY = 0; state = 'rest'; openT = 0; restT = 0; run = 0; bestRun = 0;
+  depth = 0; ink = 100; started = false; dead = false; floats = [];
+  dropX = landX = minW * (0.32 + Math.random() * 0.4); dir = Math.random() < 0.5 ? -1 : 1;
+  W = minW + (maxW - minW) * 0.72;
+  dropY = curY + REST_DY; camY = dropY - vh * 0.3;
+  $('over').hidden = true;
+}
+function setWidth(w) {
+  if (dead) return;
+  const nw = Math.max(minW, Math.min(maxW, w));
+  if (nw !== W) { W = nw; started = true; }
+}
+function startFall() {
+  const L = lines[0], next = lines[1];
+  frozen.push({ L, y: L.y, y2: next.y, x0: landX, x: dropX });
+  landX = dropX;
+  if (frozen.length > 90) frozen.shift();
+  anchor = L.next; curY = next.y;
+  fallFrom = dropY; fallTo = curY + REST_DY; fallT = 0;
+  run++; depth++; if (run > bestRun) bestRun = run;
+  fallDur = 0.13 * Math.max(0.55, 1 - run * 0.07);
+  ink = Math.min(100, ink + 1.5 + (run > 1 ? 3 + 2 * Math.min(run, 6) : 0));
+  tick(run);
+  state = 'fall'; restT = 0; openT = 0;
+  lines.shift();
+}
+function step(dt) {
+  layout();
+  if (dead) return;
+  if (started) {
+    ink -= (3.2 + depth * 0.035) * dt;
+    if (ink <= 0) { ink = 0; die(); return; }
+  }
+  if (dropX > W - 2) { dropX = W - 2; if (state === 'fall') landX = dropX; }
+  if (state === 'rest') {
+    if (started) {
+      // left alone, the drop creeps along the top of the line
+      restT += dt; dropX += dir * CREEP * dt;
+      if (dropX >= W - 2) { dropX = W - 2; dir = -1; }
+      if (dropX <= 2) { dropX = 2; dir = 1; }
+    }
+    if (started && isOpen(lines[0], dropX)) { openT += dt; if (openT >= SETTLE) startFall(); }
+    else openT = 0;
+  } else {
+    fallT += dt / fallDur;
+    if (fallT >= 1) {
+      dropY = fallTo;
+      if (isOpen(lines[0], dropX)) startFall();
+      else {
+        if (run >= 2) floats.push({ text: 'river of ' + run + ' lines', y: dropY, t: 0 });
+        state = 'rest'; run = 0; openT = 0; restT = 0;
+      }
+    } else dropY = fallFrom + (fallTo - fallFrom) * fallT;
+  }
+}
+function die() {
+  dead = true;
+  const record = depth > best;
+  if (record) { best = depth; try { localStorage.setItem('ink-rivers-best', String(best)); } catch (e) {} }
+  $('overTitle').textContent = 'The drop dried at line ' + depth;
+  $('overStats').innerHTML = 'Longest river <b>' + bestRun + (bestRun === 1 ? ' line' : ' lines') + '</b>. ' +
+    (record ? 'That is your deepest page yet.' : 'Your deepest page is <b>line ' + best + '</b>.');
+  $('over').hidden = false;
+  $('again').focus({ preventScroll: true });
+}
+
+/* ---------- sound ---------- */
+let actx = null, soundOn = true;
+function wake() {
+  if (!soundOn) return;
+  try {
+    if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+    if (actx.state === 'suspended') actx.resume();
+  } catch (e) { actx = null; }
+}
+function tick(n) {
+  if (!soundOn || !actx || actx.state !== 'running') return;
+  try {
+    const t = actx.currentTime, o = actx.createOscillator(), g = actx.createGain();
+    o.type = 'triangle';
+    o.frequency.value = 330 * Math.pow(2, Math.min(n - 1, 14) * 2 / 12);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.07, t + 0.008);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.12);
+    o.connect(g).connect(actx.destination); o.start(t); o.stop(t + 0.14);
+  } catch (e) {}
+}
+$('snd').addEventListener('click', () => {
+  soundOn = !soundOn;
+  $('snd').textContent = soundOn ? 'Sound on' : 'Sound off';
+  $('snd').setAttribute('aria-pressed', String(soundOn));
+  wake();
+});
+
+/* ---------- input: one control, the column width ---------- */
+let dragId = null, lastX = 0;
+cv.addEventListener('pointerdown', e => {
+  dragId = e.pointerId; lastX = e.clientX; wake();
+  try { cv.setPointerCapture(e.pointerId); } catch (err) {}
+});
+cv.addEventListener('pointermove', e => {
+  if (e.pointerId !== dragId) return;
+  setWidth(W + (e.clientX - lastX)); lastX = e.clientX;
+});
+const endDrag = e => { if (e.pointerId === dragId) { dragId = null; wake(); } };
+cv.addEventListener('pointerup', endDrag);
+cv.addEventListener('pointercancel', endDrag);
+addEventListener('keydown', e => {
+  if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+    const d = (e.shiftKey ? 12 : 2) * (e.key === 'ArrowLeft' ? -1 : 1);
+    setWidth(W + d); wake(); e.preventDefault();
+  }
+});
+$('again').addEventListener('click', () => { wake(); reset(); });
+
+/* ---------- drawing ---------- */
+function drawLine(L, y, color) {
+  ctx.fillStyle = color;
+  const base = y + lh * 0.72;
+  for (let k = 0; k < L.ts.length; k++) ctx.fillText(L.ts[k], left + L.xs[k], base);
+}
+function draw() {
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = col.paper; ctx.fillRect(0, 0, vw, vh);
+  ctx.font = font; ctx.textBaseline = 'alphabetic';
+  const dx = left + dropX;
+
+  // right margin: the thing you are really dragging
+  const mx = left + W + 9;
+  ctx.fillStyle = col.rule; ctx.fillRect(mx, 0, 1, vh);
+  ctx.fillStyle = col.dried;
+  ctx.beginPath(); ctx.roundRect(mx - 2.5, vh / 2 - 22, 6, 44, 3); ctx.fill();
+
+  ctx.save(); ctx.translate(0, -camY);
+
+  // set lines, with the ink trail and the blots where the drop waited
+  for (let i = frozen.length - 1; i >= 0; i--) {
+    const f = frozen[i];
+    if (f.y2 - camY < -lh) break;
+    drawLine(f.L, f.y, col.dried);
+    ctx.fillStyle = col.drop;
+    ctx.globalAlpha = 0.6;
+    const yEnd = (i === frozen.length - 1) ? Math.min(f.y2 + REST_DY, dropY) : f.y2 + REST_DY;
+    ctx.fillRect(left + f.x - 1.25, f.y + REST_DY, 2.5, Math.max(0, yEnd - f.y - REST_DY));
+    ctx.globalAlpha = 0.3;
+    ctx.fillRect(left + Math.min(f.x0, f.x) - 1.25, f.y + REST_DY - 1.25, Math.abs(f.x - f.x0) + 2.5, 2.5);
+    ctx.globalAlpha = 1;
+  }
+  if (state === 'rest') {
+    ctx.fillStyle = col.drop; ctx.globalAlpha = 0.3;
+    ctx.fillRect(left + Math.min(landX, dropX) - 1.25, dropY - 1.25, Math.abs(dropX - landX) + 2.5, 2.5);
+    ctx.globalAlpha = 1;
+  }
+
+  // the channel: how far the drop would fall at this width
+  let c = 0;
+  while (c < lines.length - 1 && isOpen(lines[c], dropX)) c++;
+  ctx.fillStyle = col.rule;
+  for (let y = lines[0].y + REST_DY + 4; y - camY < vh; y += 7) ctx.fillRect(dx - 0.5, y, 1, 3);
+  if (c > 0 && !dead) {
+    ctx.fillStyle = col.drop; ctx.globalAlpha = 0.22;
+    ctx.fillRect(dx - 3, dropY, 6, lines[c].y + REST_DY - dropY);
+    ctx.globalAlpha = 1;
+  }
+
+  for (const L of lines) drawLine(L, L.y, col.ink);
+
+  // the drop: its size is the ink that is left
+  const r = 2.6 + 4.6 * Math.sqrt(ink / 100);
+  const stretch = state === 'fall' ? 1.35 : 1 + Math.min(1, openT / SETTLE) * 0.3;
+  ctx.fillStyle = col.drop;
+  if (dead) {
+    ctx.globalAlpha = 0.35;
+    ctx.beginPath(); ctx.ellipse(dx, dropY, 9, 4, 0, 0, 6.3); ctx.fill();
+    ctx.globalAlpha = 1;
+  } else {
+    ctx.beginPath(); ctx.ellipse(dx, dropY - r * 0.35, r / Math.sqrt(stretch), r * stretch, 0, 0, 6.3); ctx.fill();
+  }
+
+  ctx.font = '500 12px "IBM Plex Mono", ui-monospace, monospace';
+  for (const f of floats) {
+    ctx.globalAlpha = Math.max(0, 1 - f.t / 1.4);
+    ctx.fillStyle = col.drop;
+    const tw = ctx.measureText(f.text).width;
+    const tx = Math.min(vw - tw - 12, Math.max(12, dx + 12));
+    ctx.fillText(f.text, tx, f.y - 8 - f.t * 14);
+  }
+  ctx.globalAlpha = 1;
+  ctx.restore();
+}
+
+let hudDepth = -1, hudMeasure = '', hudInk = -1;
+function hud() {
+  if (depth !== hudDepth) { hudDepth = depth; $('depth').textContent = depth; }
+  const m = Math.floor(W / 16) + 'p' + Math.round((W % 16) * 0.75); // picas and points
+  if (m !== hudMeasure) { hudMeasure = m; $('measure').textContent = m; }
+  const p = Math.round(ink);
+  if (p !== hudInk) { hudInk = p; $('inkbar').style.width = p + '%'; }
+}
+
+/* ---------- sizing and loop ---------- */
+function resize() {
+  vw = stage.clientWidth; vh = stage.clientHeight;
+  dpr = Math.min(3, window.devicePixelRatio || 1);
+  cv.width = Math.round(vw * dpr); cv.height = Math.round(vh * dpr);
+  fs = vw < 480 ? 19 : 21; lh = Math.round(fs * 1.58);
+  measureWords();
+  const frac = maxW > minW ? (W - minW) / (maxW - minW) : 0.7;
+  maxW = Math.max(160, Math.min(vw - 58, 500));
+  minW = Math.max(150, maxW * 0.56);
+  left = Math.max(20, (vw - maxW - 18) / 2);
+  W = minW + (maxW - minW) * Math.max(0, Math.min(1, frac));
+  dropX = Math.min(dropX, W - 2);
+}
+let prev = 0;
+function frame(t) {
+  const dt = Math.min(0.05, (t - prev) / 1000 || 0); prev = t;
+  step(dt);
+  const target = dropY - vh * 0.3;
+  camY = reduce ? target : camY + (target - camY) * Math.min(1, dt * 9);
+  for (const f of floats) f.t += dt;
+  floats = floats.filter(f => f.t < 1.4);
+  draw(); hud();
+  requestAnimationFrame(frame);
+}
+
+readColors();
+resize();
+reset();
+new ResizeObserver(() => { resize(); }).observe(stage);
+if (document.fonts && document.fonts.load) {
+  Promise.all([document.fonts.load('19px Newsreader'), document.fonts.ready]).then(() => measureWords()).catch(() => {});
+}
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
